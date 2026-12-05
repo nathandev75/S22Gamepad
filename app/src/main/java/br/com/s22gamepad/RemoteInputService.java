@@ -18,12 +18,45 @@ public class RemoteInputService extends Binder {
     private static final String TAG = "S22Gamepad";
     private static final String DESCRIPTOR =
             "br.com.s22gamepad.RemoteInputService";
-    private static final int DISPLAY_ID = 9;
     private static final int DESTROY_TRANSACTION = 16777115;
 
     private Object inputManager;
     private Method injectMethod;
     private String initError = "Não inicializado";
+
+private int findWirelessDisplayId() {
+    try {
+        Class<?> c = Class.forName(
+                "android.hardware.display.DisplayManagerGlobal");
+
+        Object manager = c.getMethod("getInstance").invoke(null);
+
+        int[] ids = (int[]) c.getMethod("getDisplayIds")
+                .invoke(manager);
+
+        Method getInfo = c.getMethod("getDisplayInfo", int.class);
+
+        for (int id : ids) {
+            Object info = getInfo.invoke(manager, id);
+
+            if (info == null) continue;
+
+            int type = info.getClass()
+                    .getField("type").getInt(info);
+
+            if (type == 3) {
+                Log.i(TAG, "Tela Wireless DeX encontrada: " + id);
+                return id;
+            }
+        }
+
+        throw new Exception("Tela Wireless DeX não encontrada");
+
+    } catch (Throwable e) {
+        throw new RuntimeException(
+                "Falha ao detectar tela DeX: " + e);
+    }
+}
 
     public RemoteInputService() {
         attachInterface(null, DESCRIPTOR);
@@ -49,22 +82,23 @@ public class RemoteInputService extends Binder {
         }
     }
 
-    private void inject(InputEvent event) throws Exception {
-        if (inputManager == null || injectMethod == null) {
-            throw new Exception("InputManager indisponível: " + initError);
-        }
-
-        try {
-            event.getClass()
-                    .getMethod("setDisplayId", int.class)
-                    .invoke(event, DISPLAY_ID);
-        } catch (Throwable e) {
-            Log.w(TAG, "Não foi possível definir Display ID", e);
-        }
-
-        injectMethod.invoke(inputManager, event, 0);
+private void inject(InputEvent event) throws Exception {
+    if (inputManager == null || injectMethod == null) {
+        throw new Exception("InputManager indisponível: " + initError);
     }
 
+    int displayId = findWirelessDisplayId();
+
+    try {
+        event.getClass()
+                .getMethod("setDisplayId", int.class)
+                .invoke(event, displayId);
+    } catch (Throwable e) {
+        Log.w(TAG, "Não foi possível definir Display ID", e);
+    }
+
+    injectMethod.invoke(inputManager, event, 0);
+}
     @Override
     protected boolean onTransact(
             int code,
