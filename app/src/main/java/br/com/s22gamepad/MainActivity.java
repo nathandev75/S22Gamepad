@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private final Shizuku.UserServiceArgs args =
             new Shizuku.UserServiceArgs(new ComponentName("br.com.s22gamepad",
                     "br.com.s22gamepad.RemoteInputService"))
-                    .daemon(false).tag("s22-gamepad").version(1);
+                    .daemon(false).processNameSuffix("gamepad").tag("s22-gamepad").version(1);
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder service) {
