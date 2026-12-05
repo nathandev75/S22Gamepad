@@ -201,14 +201,18 @@ public class MainActivity extends Activity {
         DisplayManager manager =
                 getSystemService(DisplayManager.class);
 
-        if (manager == null) return;
+        if (manager == null) {
+            Toast.makeText(this, "DisplayManager indisponível",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
 
         Display[] displays = manager.getDisplays();
 
         for (Display display : displays) {
-            if (display.getType() == Display.TYPE_WIFI) {
+            if (display.getDisplayId() != Display.DEFAULT_DISPLAY) {
                 Toast.makeText(this,
-                        "TV: " + display.getName()
+                        "Tela externa: " + display.getName()
                         + " | ID: " + display.getDisplayId(),
                         Toast.LENGTH_LONG).show();
                 return;
@@ -216,7 +220,7 @@ public class MainActivity extends Activity {
         }
 
         Toast.makeText(this,
-                "Wireless DeX não encontrado",
+                "Nenhuma tela externa encontrada",
                 Toast.LENGTH_LONG).show();
     }
 
